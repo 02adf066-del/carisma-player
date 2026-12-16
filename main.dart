@@ -828,6 +828,257 @@ class _CarismaPlayerScreenState extends State<CarismaPlayerScreen>
       ),
     );
     }
+    Widget _buildMainDeck() {
+    final maxMs = _duration.inMilliseconds > 0
+        ? _duration.inMilliseconds.toDouble()
+        : 1.0;
+    final curMs = _position.inMilliseconds.toDouble().clamp(0.0, maxMs);
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: _bezelBg,
+        border: Border.all(color: _bezelBorder, width: 1.5),
+      ),
+      child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 122,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: Colors.black,
+                  border: Border.all(color: _bezelBorder, width: 1.5),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Icon(
+                          _isPlaying ? Icons.play_arrow : Icons.pause,
+                          size: 13,
+                          color: _ledColor,
+                        ),
+                        Text(
+                          _formatDuration(_position),
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: _ledColor,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      height: 26,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: _bars.map((val) {
+                          return Container(
+                            width: 4,
+                            height: 26 * val,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                                colors: [
+                                  _ledColor,
+                                  val > 0.8 ? Colors.redAccent : _ledColor,
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      height: 28,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      alignment: Alignment.centerLeft,
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        border: Border.all(color: _bezelBorder, width: 1.5),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: SingleChildScrollView(
+                        controller: _marqueeCtrl,
+                        scrollDirection: Axis.horizontal,
+                        child: Text(
+                          _currentTitle,
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: _ledColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        _badge('128', 'kbps'),
+                        const SizedBox(width: 4),
+                        _badge('44', 'kHz'),
+                        const Spacer(),
+                        Text(
+                          'STEREO',
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: _ledColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                                        const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(Icons.volume_up, size: 15, color: _ledColor),
+                        Expanded(
+                          child: SliderTheme(
+                            data: SliderTheme.of(context).copyWith(
+                              trackHeight: 3,
+                              thumbShape: const RoundSliderThumbShape(
+                                  enabledThumbRadius: 6),
+                              overlayShape: SliderComponentShape.noOverlay,
+                            ),
+                            child: Slider(
+                              value: _volume,
+                              activeColor: _ledColor,
+                              inactiveColor: _ledDim,
+                              onChanged: (v) {
+                                setState(() => _volume = v);
+                                _player.setVolume(v);
+                              },
+                            ),
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () async {
+                            setState(() => _showEq = !_showEq);
+                            final sp = await SharedPreferences.getInstance();
+                            await sp.setBool('cp_show_eq', _showEq);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: _showEq ? _ledDim : Colors.black,
+                              border: Border.all(
+                                  color: _showEq ? _ledColor : _bezelBorder),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                            child: Text(
+                              'EQ',
+                              style: TextStyle(
+                                fontFamily: 'monospace',
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: _showEq ? _ledColor : Colors.white54,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 5,
+                    thumbShape:
+                        const RoundSliderThumbShape(enabledThumbRadius: 7),
+                    overlayShape: SliderComponentShape.noOverlay,
+                  ),
+                  child: Slider(
+                    value: curMs,
+                    min: 0,
+                    max: maxMs,
+                    activeColor: _ledColor,
+                    inactiveColor: Colors.black,
+                    onChanged: (val) {
+                      _player.seek(Duration(milliseconds: val.toInt()));
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                _formatDuration(_duration),
+                style: TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 11,
+                  color: _ledColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _retroBtn(Icons.skip_previous, _playPrev),
+              const SizedBox(width: 4),
+              _retroBtn(Icons.play_arrow, () {
+                if (_currentIndex < 0) {
+                  _playAt(0);
+                } else {
+                  _player.play();
+                }
+              }),
+              const SizedBox(width: 4),
+              _retroBtn(Icons.pause, () => _player.pause()),
+              const SizedBox(width: 4),
+              _retroBtn(Icons.stop, () async {
+                await _player.stop();
+                await _player.seek(Duration.zero);
+              }),
+              const SizedBox(width: 4),
+              _retroBtn(Icons.skip_next, () => _playNext()),
+              const Spacer(),
+              _toggleChip('SHUFFLE', _isShuffle, () async {
+                setState(() => _isShuffle = !_isShuffle);
+                final sp = await SharedPreferences.getInstance();
+                await sp.setBool('cp_shuffle', _isShuffle);
+              }),
+              const SizedBox(width: 4),
+              _toggleChip('REPEAT', _isRepeat, () async {
+                setState(() => _isRepeat = !_isRepeat);
+                final sp = await SharedPreferences.getInstance();
+                await sp.setBool('cp_repeat', _isRepeat);
+              }),
+            ],
+          ),
+        ],
+      ),
+    );
+    }
+  
     Widget _buildEqualizerDeck() {
     const labels = ['60Hz', '230Hz', '910Hz', '3.6k', '14k'];
     const presets = ['Düz', 'Bass Boost', 'Rock', 'Pop', 'Arabesk'];

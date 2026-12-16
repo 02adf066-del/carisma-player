@@ -28,7 +28,7 @@ jobs:
         run: |
           mkdir -p lib
           if [ -f main.dart ]; then mv main.dart lib/; fi
-          flutter create --platforms=android .
+          flutter create --platforms=android --project-name carisma_player .
 
       - name: Android Izinleri ve Uygulama Adi
         run: |
